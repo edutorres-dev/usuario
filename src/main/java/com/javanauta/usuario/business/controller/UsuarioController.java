@@ -2,9 +2,11 @@
 package com.javanauta.usuario.business.controller;
 
 import com.javanauta.usuario.business.UsuarioService;
+import com.javanauta.usuario.business.ViaCepService;
 import com.javanauta.usuario.business.dto.EnderecoDTO;
 import com.javanauta.usuario.business.dto.TelefoneDTO;
 import com.javanauta.usuario.business.dto.UsuarioDTO;
+import com.javanauta.usuario.infrastructure.clients.ViaCepDTO;
 import com.javanauta.usuario.infrastructure.security.JwtUtil;
 import com.javanauta.usuario.infrastructure.security.SecurityConfig;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -38,6 +40,8 @@ public class UsuarioController {
 
     // Responsável por gerar e manipular os tokens JWT.
     private final JwtUtil jwtUtil;
+
+    private final ViaCepService viaCepService;
 
     // Endpoint responsável por cadastrar um novo usuário.
     @PostMapping
@@ -158,5 +162,10 @@ public class UsuarioController {
         return ResponseEntity.ok(
                 usuarioService.cadastraTelefone(token, dto)
         );
+    }
+
+    @GetMapping("/endereco/{cep}")
+    public ResponseEntity<ViaCepDTO> buscarDadosCep(@PathVariable("cep") String cep){
+        return ResponseEntity.ok(viaCepService.buscarDadosEndereco(cep));
     }
 }

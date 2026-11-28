@@ -63,11 +63,11 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable) // Desativa proteção CSRF para APIs REST
                 // (não aplicável a APIs que não mantêm estado)
                 .authorizeHttpRequests(authorize -> authorize // Define quais endpoints precisam de autenticação.
-                        .requestMatchers("/v3/api-docs/**","/swagger-ui/", "/swagger-ui.html").permitAll()
-                    .requestMatchers("/usuario/login").permitAll() // Permite acesso ao endpoint de login sem autenticação
-                    .requestMatchers(HttpMethod.GET, "/auth").permitAll()// Permite acesso ao endpoint GET /auth sem autenticação
-                    .requestMatchers(HttpMethod.POST, "/usuario").permitAll() // Permite o cadastro de novos usuários sem autenticação.
-                    .requestMatchers("/usuario/**").authenticated() // Exige autenticação para os demais endpoints que começam com /usuario/.
+                        .requestMatchers("/v3/api-docs/**","/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/usuario").permitAll() // Permite o cadastro de novos usuários sem autenticação.
+                        .requestMatchers(HttpMethod.POST,"/usuario/login").permitAll() // Permite acesso ao endpoint de login sem autenticação
+                        .requestMatchers(HttpMethod.GET,"/usuario/endereco/**").permitAll()
+                        .requestMatchers("/usuario/**").authenticated() // Exige autenticação para os demais endpoints que começam com /usuario/.
                     .anyRequest().authenticated() // Requer autenticação para todas as outras requisições
                 )
                 // Configura a aplicação para não utilizar sessão HTTP para manter o usuário autenticado.
