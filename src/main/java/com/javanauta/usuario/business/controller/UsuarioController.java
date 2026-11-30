@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.*;
  */
 
 
-@Tag(name = "Tarefas", description = "Cadastro tarefas de usuários")
+@Tag(name = "Usuários", description = "Gerenciamento de usuários")
 @SecurityRequirement(name = SecurityConfig.SECURITY_SCHEME)
 public class UsuarioController {
 
@@ -41,6 +41,7 @@ public class UsuarioController {
     // Responsável por gerar e manipular os tokens JWT.
     private final JwtUtil jwtUtil;
 
+    // Service responsável por consultar os dados de endereço pelo CEP.
     private final ViaCepService viaCepService;
 
     // Endpoint responsável por cadastrar um novo usuário.
@@ -164,8 +165,10 @@ public class UsuarioController {
         );
     }
 
+    // Endpoint responsável por consultar os dados de um endereço pelo CEP.
     @GetMapping("/endereco/{cep}")
     public ResponseEntity<ViaCepDTO> buscarDadosCep(@PathVariable("cep") String cep){
+        // Envia o CEP para o Service realizar a consulta na API ViaCEP.
         return ResponseEntity.ok(viaCepService.buscarDadosEndereco(cep));
     }
 }

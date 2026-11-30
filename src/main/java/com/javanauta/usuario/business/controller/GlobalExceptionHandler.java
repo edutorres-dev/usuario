@@ -48,9 +48,11 @@ public class GlobalExceptionHandler {
         );
     }
 
-
+    // Trata exceções quando os argumentos informados são inválidos.
+    // Retorna HTTP 400 com a mensagem da exceção.
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<String> handlerIllegalArgumentException(IllegalArgumentException ex){
         return  new ResponseEntity<>(ex.getMessage() , HttpStatus.BAD_REQUEST);
     }
+
 }
