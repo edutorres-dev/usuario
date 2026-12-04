@@ -3,13 +3,9 @@ package com.javanauta.usuario.infrastructure.repository;
 import com.javanauta.usuario.infrastructure.entity.Telefone;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-/*
- Repository responsável por acessar e manipular os dados de Telefone no banco.
- Ao herdar de JpaRepository, o Spring Data JPA fornece automaticamente
- métodos de CRUD
- JpaRepository<Telefone, Long> significa:
- Telefone → entidade que o repository irá gerenciar.
- Long → tipo do ID da entidade Telefone.
- */
+// Repository responsável pelo acesso aos dados de Telefone.
+// JpaRepository fornece automaticamente operações de CRUD.
+// Telefone representa a entidade gerenciada.
+// Long representa o tipo do ID da entidade.
 public interface TelefoneRepository extends JpaRepository<Telefone,Long> {
 }

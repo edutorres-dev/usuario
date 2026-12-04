@@ -1,20 +1,15 @@
 package com.javanauta.usuario.infrastructure.exception;
 
+// Exceção para representar recursos não encontrados na aplicação.
 public class ResourceNotFoundException extends RuntimeException {
 
-    /* Exceção usada quando um recurso solicitado
-     não é encontrado na aplicação ( usuário/endereço/telefone por exemplo)
-     */
-
-
-    public ResourceNotFoundException(String mensagem){
+    // Recebe a mensagem do erro.
+    public ResourceNotFoundException(String mensagem) {
         super(mensagem);
     }
 
-
-    public ResourceNotFoundException(String mensagem , Throwable trowable){
-        super(mensagem,trowable);
+    // Recebe a mensagem e a causa original do erro.
+    public ResourceNotFoundException(String mensagem, Throwable throwable) {
+        super(mensagem, throwable);
     }
-
-
 }

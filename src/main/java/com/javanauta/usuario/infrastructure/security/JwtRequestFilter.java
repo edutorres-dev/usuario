@@ -1,107 +1,133 @@
+
 package com.javanauta.usuario.infrastructure.security;
 
+import com.javanauta.usuario.infrastructure.exception.dto.ErrorResponseDTO;
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 
-/*
-
- Filtro responsável por verificar o JWT enviado nas requisições.
- Ele é executado antes do Controller e verifica se a requisição
- possui um token JWT válido.
-
- Se o token for válido, o usuário é considerado autenticado
- e o Spring Security permite que a requisição continue.
-
- responsável por interceptar as requisições
- e trabalhar com o token JWT.
-
- */
-
-
-// OncePerRequestFilter é uma classe do Spring usada
-// para criar filtros que devem ser executados uma única vez
-// por requisição HTTP.
+// Filtro responsável por interceptar as requisições e validar o token JWT.
+// Quando o token é válido, autentica o usuário no contexto do Spring Security.
 public class JwtRequestFilter extends OncePerRequestFilter {
 
-    // Define propriedades para armazenar instâncias de JwtUtil e UserDetailsService :
-
-    // Para extrair informações e validar o JWT.
+    // Utilizado para extrair informações do token e verificar sua validade.
     private final JwtUtil jwtUtil;
 
-    // Utilizado para buscar os dados do usuário no banco.
+    // Responsável por buscar os dados do usuário no banco de dados.
     private final UserDetailsService userDetailsService;
 
-    /// Construtor utilizado pelo Spring para receber as dependências.
+    // Construtor utilizado pelo Spring para injetar as dependências do filtro.
     public JwtRequestFilter(JwtUtil jwtUtil, UserDetailsService userDetailsService) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
     }
 
-    // Executa o filtro uma vez para cada requisição HTTP.
-    // request → contém os dados enviados pelo cliente.
-    // response → representa a resposta que será enviada ao cliente.
-    // chain → permite continuar para o próximo filtro.
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
 
-        // Obtém o valor do header "Authorization" da requisição
-        // ex : Authorization: Bearer eyJhbGciOiJIUzI1Ni...
-        final String authorizationHeader = request.getHeader("Authorization");
+        try {
 
-        // Verifica se o cabeçalho existe e começa com "Bearer "
-        // Bearer indica que o cliente está enviand um token de
-        // autenticação.
-        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
+            // Obtém o cabeçalho Authorization enviado pelo cliente.
+            // Esse cabeçalho contém o token utilizado para autenticar o usuário.
+            // Exemplo: Authorization: Bearer eyJhbGciOiJIUzI1Ni...
+            final String authorizationHeader = request.getHeader("Authorization");
 
-            // Extrai o token JWT do cabeçalho
-            // Remove "Bearer " e pega somente o JWT.
-            // substring(7) começa a partir do caractere 7,
-            final String token = authorizationHeader.substring(7);
+            // Verifica se o cabeçalho existe e começa com "Bearer ".
+            // Bearer é o prefixo utilizado para indicar o envio de um token de autenticação.
+            if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
 
-            // Extrai do JWT o username do usuário.
-            // Neste projeto, o username é o email
-            final String username = jwtUtil.extrairEmailToken(token);
+                // Remove o prefixo "Bearer " e extrai somente o token JWT.
+                // substring(7) começa a leitura após os sete caracteres do prefixo.
+                final String token = authorizationHeader.substring(7);
 
-            // Se o nome de usuário não for nulo e o usuário não estiver autenticado ainda
-            // Isso evita autenticar novamente um usuário que //
-            // já foi autenticado nesta requisição.
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                // Carrega os detalhes do usuário a partir do nome de usuário
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                // Extrai o e-mail armazenado no token JWT.
+                final String username = jwtUtil.extrairEmailToken(token);
 
-                // Valida o token JWT
-                // Verifica se o JWT é válido e pertence
-                // ao usuário identificado pelo username.
-                if (jwtUtil.validateToken(token, username)) {
-                    // Cria um objeto de autenticação com as informações do usuário
-                    // userDetails → dados do usuário.
-                    // null → não precisamos da senha aqui.
-                    // authorities → roles/permissões do usuário.
-                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                            userDetails, null, userDetails.getAuthorities());
+                // Verifica se o e-mail foi extraído e se ainda não existe uma autenticação registrada.
+                // Isso evita realizar novamente a autenticação de um usuário já autenticado.
+                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                    // Define a autenticação no contexto de segurança
-                    // Registra o usuário como autenticado
-                    // A partir daqui, o Spring Security sabe
-                    // quem é o usuário que fez a requisição.
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    // Busca os dados do usuário utilizando o e-mail extraído do token.
+                    // O UserDetails contém informações e permissões necessárias para a autenticação.
+                    UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+
+                    // Verifica se o token é válido e corresponde ao usuário identificado.
+                    if (jwtUtil.validateToken(token, username)) {
+
+                        // Cria o objeto de autenticação com os dados e as permissões do usuário.
+                        // userDetails → informações do usuário.
+                        // null → a senha não é necessária nessa etapa.
+                        // getAuthorities() → permissões associadas ao usuário.
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(
+                                        userDetails, null, userDetails.getAuthorities());
+
+                        // Registra a autenticação no contexto de segurança do Spring.
+                        // A partir desse momento, o Spring Security reconhece o usuário autenticado.
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    }
                 }
             }
-        }
 
-        // Continua a execução da cadeia de filtros.
-        // Se o token for válido, a requisição continua autenticada.
-        // Depois dos filtros, ela poderá chegar ao Controller.
-        chain.doFilter(request, response);
+            // Permite que a requisição continue para os próximos filtros.
+            // Após passar pela cadeia de filtros, ela poderá chegar ao Controller.
+            chain.doFilter(request, response);
+
+        } catch (ExpiredJwtException e) {
+
+            // Define o status HTTP 401 para indicar que o token expirou.
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+
+            // Define que a resposta será enviada no formato JSON.
+            response.setContentType("application/json");
+
+            // Constrói e envia a resposta de erro com os detalhes da expiração do token.
+            response.getWriter().write(buildError(
+                    HttpStatus.UNAUTHORIZED.value(),
+                    "Token expirado",
+                    request.getRequestURI(),
+                    e.getMessage()
+            ));
+        }
+    }
+
+    // Constrói a resposta de erro seguindo o padrão ErrorResponseDTO da aplicação.
+    private String buildError(int status, String mensagem, String path, String error) {
+
+        // Cria o objeto de resposta preenchendo os dados do erro.
+        ErrorResponseDTO errorResponseDTO = ErrorResponseDTO.builder()
+                .timestamp(LocalDateTime.now()) // Data e horário em que o erro ocorreu.
+                .message(mensagem)              // Mensagem apresentada ao cliente.
+                .error(error)                   // Descrição do erro ocorrido.
+                .status(status)                 // Código HTTP correspondente ao erro.
+                .path(path)                     // Caminho da requisição que gerou o erro.
+                .build();
+
+        // Utilizado para converter o objeto de resposta em JSON.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        try {
+            // Transforma o ErrorResponseDTO em uma String no formato JSON.
+            return objectMapper.writeValueAsString(errorResponseDTO);
+
+        } catch (JacksonException e) {
+
+            // Lança uma exceção caso ocorra uma falha na conversão para JSON.
+            throw new RuntimeException(e);
+        }
     }
 }
