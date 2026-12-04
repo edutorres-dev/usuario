@@ -1,5 +1,5 @@
-package com.javanauta.usuario.infrastructure.security;
 
+package com.javanauta.usuario.infrastructure.security;
 
 import com.javanauta.usuario.infrastructure.entity.Usuario;
 import com.javanauta.usuario.infrastructure.repository.UsuarioRepository;
@@ -9,31 +9,36 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-/*
-Service responsável por buscar o usuário no banco durante a autenticação.
-Implementa UserDetailsService para informar ao Spring Security
-como encontrar um usuário através do seu username.
-Neste projeto, o username é o e-mail.
-*/
-
+// Serviço responsável por buscar os dados do usuário durante a autenticação.
+// Implementa UserDetailsService para integrar o banco de dados ao Spring Security.
+// Neste projeto, o e-mail é utilizado como identificação do usuário (username).
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
 
-    // Repositório para acessar dados de usuário no banco de dados
+    // Repository utilizado para consultar os usuários cadastrados no banco.
     @Autowired
     private UsuarioRepository usuarioRepository;
 
-    // Implementação do método para carregar detalhes do usuário pelo e-mail
+    // Método utilizado pelo Spring Security para localizar um usuário pelo username.
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        // Busca o usuário no banco de dados pelo e-mail
+
+        // Busca o usuário no banco de dados utilizando o e-mail informado.
+        // Caso não encontre, lança UsernameNotFoundException.
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado: " + email));
 
-        // Cria e retorna um objeto UserDetails com base no usuário encontrado
+        // Constrói um objeto UserDetails com as informações do usuário encontrado.
+        // Esse objeto será utilizado pelo Spring Security no processo de autenticação.
         return org.springframework.security.core.userdetails.User
-                .withUsername(usuario.getEmail()) // Define o nome de usuário como o e-mail
-                .password(usuario.getSenha()) // Define a senha do usuário
-                .build(); // Constrói o objeto UserDetails
+
+                // Define o e-mail como identificação do usuário.
+                .withUsername(usuario.getEmail())
+
+                // Informa a senha armazenada para que o Spring Security possa verificá-la.
+                .password(usuario.getSenha())
+
+                // Finaliza a construção do objeto UserDetails.
+                .build();
     }
 }

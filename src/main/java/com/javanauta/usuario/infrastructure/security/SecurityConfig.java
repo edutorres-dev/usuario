@@ -1,3 +1,4 @@
+
 package com.javanauta.usuario.infrastructure.security;
 
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -18,81 +19,100 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-// Classe responsável por configurar o Spring Security da aplicação.
+// Classe responsável por centralizar as configurações de segurança da aplicação.
 @Configuration
 
-// Ativa e permite configurar o Spring Security na aplicação.
+// Ativa a configuração personalizada do Spring Security.
 @EnableWebSecurity
 
-@SecurityScheme(name = SecurityConfig.SECURITY_SCHEME, type = SecuritySchemeType.HTTP,
-        bearerFormat = "JWT", scheme = "bearer")
+// Configura o esquema de autenticação JWT utilizado pela documentação Swagger.
+@SecurityScheme(
+        name = SecurityConfig.SECURITY_SCHEME,
+        type = SecuritySchemeType.HTTP,
+        bearerFormat = "JWT",
+        scheme = "bearer"
+)
 public class SecurityConfig {
 
-    public static final String SECURITY_SCHEME="bearerAuth";
-
+    // Nome do esquema de autenticação utilizado pelo Swagger.
+    public static final String SECURITY_SCHEME = "bearerAuth";
 
     // Utilizado para gerar e validar os tokens JWT.
     private final JwtUtil jwtUtil;
 
-    // Utilizado pelo Spring Security para buscar os dados do usuário.
+    // Responsável por buscar os dados do usuário durante a autenticação.
     private final UserDetailsService userDetailsService;
 
-    // Construtor para injeção de dependências de JwtUtil e UserDetailsService
-    // @Autowired é uma anotação do Spring usada para fazer injeção de dependência
+    // Construtor utilizado para receber as dependências necessárias da configuração.
     @Autowired
     public SecurityConfig(JwtUtil jwtUtil, UserDetailsService userDetailsService) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
     }
 
-    // Cria o Bean responsável por definir as regras de segurança da aplicação.
-    // Aqui configuramos endpoints publicos e protegidos ,
-    // sessão e filtro jwt
+    // Registra o filtro de segurança que define as regras de acesso da aplicação.
+    // Configura endpoints públicos, endpoints protegidos e autenticação JWT.
     @Bean
-
-//    @Bean é uma anotação do Spring usada para registrar um objeto dentro
-//    do container do Spring, para que o próprio Spring possa criar, gerenciar
-//    e disponibilizar esse objeto para outras classes.
-
-    // Cria o filtro responsável por verificar o JWT enviado nas requisições.
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // Cria uma instância do JwtRequestFilter com JwtUtil e UserDetailsService
+
+        // Cria o filtro responsável por extrair e validar o JWT das requisições.
         JwtRequestFilter jwtRequestFilter = new JwtRequestFilter(jwtUtil, userDetailsService);
 
         http
-                .csrf(AbstractHttpConfigurer::disable) // Desativa proteção CSRF para APIs REST
-                // (não aplicável a APIs que não mantêm estado)
-                .authorizeHttpRequests(authorize -> authorize // Define quais endpoints precisam de autenticação.
-                        .requestMatchers("/v3/api-docs/**","/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/usuario").permitAll() // Permite o cadastro de novos usuários sem autenticação.
-                        .requestMatchers(HttpMethod.POST,"/usuario/login").permitAll() // Permite acesso ao endpoint de login sem autenticação
-                        .requestMatchers(HttpMethod.GET,"/usuario/endereco/**").permitAll()
-                        .requestMatchers("/usuario/**").authenticated() // Exige autenticação para os demais endpoints que começam com /usuario/.
-                    .anyRequest().authenticated() // Requer autenticação para todas as outras requisições
+                // Desativa a proteção CSRF, considerando que a API utiliza autenticação por token.
+                .csrf(AbstractHttpConfigurer::disable)
+
+                // Define quais endpoints podem ser acessados sem autenticação.
+                // Os demais endpoints precisam de um usuário autenticado.
+                .authorizeHttpRequests(authorize -> authorize
+
+                        // Libera o acesso à documentação da API no Swagger.
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+
+                        // Permite cadastrar novos usuários sem precisar estar autenticado.
+                        .requestMatchers(HttpMethod.POST, "/usuario").permitAll()
+
+                        // Permite realizar login sem possuir um token JWT.
+                        .requestMatchers(HttpMethod.POST, "/usuario/login").permitAll()
+
+                        // Permite consultar endereços sem autenticação.
+                        .requestMatchers(HttpMethod.GET, "/usuario/endereco/**").permitAll()
+
+                        // Exige autenticação para os demais endpoints de /usuario/.
+                        .requestMatchers("/usuario/**").authenticated()
+
+                        // Exige autenticação para todas as outras requisições da aplicação.
+                        .anyRequest().authenticated()
                 )
-                // Configura a aplicação para não utilizar sessão HTTP para manter o usuário autenticado.
+
+                // Configura a aplicação para não armazenar autenticação em sessões HTTP.
                 .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Configura a política de sessão como stateless (sem sessão)
+
+                        // Define a aplicação como stateless, utilizando o JWT em cada requisição.
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                // Adiciona o filtro JWT antes do filtro de autenticação padrão
+
+                // Executa o filtro JWT antes do filtro padrão de autenticação por usuário e senha.
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
 
-        // Finaliza e retorna a configuração de segurança.
+        // Constrói e retorna a configuração de segurança.
         return http.build();
     }
 
-    // Cria o Bean responsável por tratar as senhas.
+    // Registra o componente responsável por codificar e verificar as senhas.
     @Bean
     public PasswordEncoder passwordEncoder() {
-        // BCrypt gera um hash seguro para armazenar a senha.
+
+        // BCrypt transforma a senha em um hash antes de armazená-la no banco.
         return new BCryptPasswordEncoder();
     }
 
-    // Cria o AuthenticationManager utilizado no processo de login.
+    // Registra o gerenciador responsável por coordenar o processo de autenticação.
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
-        // Obtém o AuthenticationManager configurado pelo Spring.
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration authenticationConfiguration) throws Exception {
+
+        // Obtém o AuthenticationManager configurado pelo Spring Security.
         return authenticationConfiguration.getAuthenticationManager();
     }
-
 }
