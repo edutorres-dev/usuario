@@ -1,3 +1,4 @@
+
 package com.javanauta.usuario.business;
 
 import com.javanauta.usuario.business.converter.UsuarioConverter;
@@ -9,11 +10,18 @@ import com.javanauta.usuario.infrastructure.entity.Telefone;
 import com.javanauta.usuario.infrastructure.entity.Usuario;
 import com.javanauta.usuario.infrastructure.exception.ConflictException;
 import com.javanauta.usuario.infrastructure.exception.ResourceNotFoundException;
+import com.javanauta.usuario.infrastructure.exception.UnauthorizedException;
 import com.javanauta.usuario.infrastructure.repository.EnderecoRepository;
 import com.javanauta.usuario.infrastructure.repository.TelefoneRepository;
 import com.javanauta.usuario.infrastructure.repository.UsuarioRepository;
 import com.javanauta.usuario.infrastructure.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +37,9 @@ public class UsuarioService {
 
     // Responsável por criptografar as senhas dos usuários.
     private final PasswordEncoder passwordEncoder;
+
+    // Responsável por realizar a autenticação do usuário.
+    private final AuthenticationManager authenticationManager;
 
     // Responsável por gerar e extrair informações do JWT.
     private final JwtUtil jwtUtil;
@@ -60,25 +71,43 @@ public class UsuarioService {
     }
 
 
+    // Valida as credenciais do usuário.
+    public String autenticarUsuario(UsuarioDTO usuarioDTO) {
+
+        try {
+
+            // Solicita ao AuthenticationManager a validação das credenciais.
+            Authentication authentication = authenticationManager.authenticate(
+
+                    // Cria o objeto com e-mail e senha informados no login.
+                    new UsernamePasswordAuthenticationToken(
+                            usuarioDTO.getEmail(),
+                            usuarioDTO.getSenha()
+                    )
+            );
+
+            // Gera o JWT usando o e-mail do usuário autenticado.
+            return "Bearer " + jwtUtil.generateToken(authentication.getName());
+
+        } catch (BadCredentialsException | UsernameNotFoundException | AuthorizationDeniedException e) {
+
+            // Informa que as credenciais são inválidas.
+            throw new UnauthorizedException("Usuário ou senha inválidos.", e);
+        }
+    }
+
+
     // Verifica se o e-mail já está cadastrado.
     public void emailExiste(String email) {
 
-        try {
-            // Consulta o banco para verificar se o e-mail existe.
-            boolean existe = verificaEmailExistente(email);
+        // Consulta o banco para verificar se o e-mail existe.
+        boolean existe = verificaEmailExistente(email);
 
-            // Interrompe o cadastro caso o e-mail já exista.
-            if (existe) {
+        // Interrompe o cadastro caso o e-mail já exista.
+        if (existe) {
 
-                // Informa que o e-mail já está cadastrado.
-                throw new ConflictException("Email já cadastrado" + email);
-            }
-
-        } catch (ConflictException e) {
-
-            throw new ConflictException(
-                    "Email já cadastrado" + e.getCause()
-            );
+            // Informa que o e-mail já está cadastrado.
+            throw new ConflictException("E-mail já cadastrado: " + email);
         }
     }
 
@@ -92,23 +121,16 @@ public class UsuarioService {
     // Busca um usuário pelo e-mail informado.
     public UsuarioDTO buscarUsuarioPorEmail(String email) {
 
-        try {
+        // Busca o usuário no banco pelo e-mail.
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "E-mail não encontrado: " + email
+                        )
+                );
 
-            // Busca o usuário no banco pelo e-mail.
-            return usuarioConverter.paraUsuarioDTO(
-                    usuarioRepository.findByEmail(email).orElseThrow(
-                            () -> new ResourceNotFoundException(
-                                    "Email não encontrado" + email
-                            )
-                    )
-            );
-
-        } catch (ResourceNotFoundException e) {
-
-            throw new ResourceNotFoundException(
-                    "Email não encontrado" + email
-            );
-        }
+        // Converte a Entity encontrada para DTO.
+        return usuarioConverter.paraUsuarioDTO(usuario);
     }
 
 
@@ -136,7 +158,9 @@ public class UsuarioService {
         // Busca o usuário pelo e-mail extraído do token.
         Usuario usuarioEntity = usuarioRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Email não localizado")
+                        new ResourceNotFoundException(
+                                "E-mail não localizado: " + email
+                        )
                 );
 
         // Atualiza a Entity com os dados recebidos no DTO.
@@ -161,7 +185,7 @@ public class UsuarioService {
         Endereco entity = enderecoRepository.findById(idEndereco)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "id não encontrado" + idEndereco
+                                "Endereço não encontrado. ID: " + idEndereco
                         )
                 );
 
@@ -187,7 +211,7 @@ public class UsuarioService {
         Telefone entity = telefoneRepository.findById(idTelefone)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "id não encontrado" + idTelefone
+                                "Telefone não encontrado. ID: " + idTelefone
                         )
                 );
 
@@ -216,7 +240,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Email não encontrado" + email
+                                "E-mail não encontrado: " + email
                         )
                 );
 
@@ -246,7 +270,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
-                                "Email não encontrado" + email
+                                "E-mail não encontrado: " + email
                         )
                 );
 

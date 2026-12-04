@@ -58,20 +58,8 @@ public class UsuarioController {
 
     // Endpoint responsável por autenticar o usuário e gerar o JWT.
     @PostMapping("/login")
-    public String login(@RequestBody UsuarioDTO usuarioDTO) {
-
-        // Solicita ao AuthenticationManager a validação das credenciais.
-        Authentication authentication = authenticationManager.authenticate(
-
-                // Cria o objeto com e-mail e senha informados no login.
-                new UsernamePasswordAuthenticationToken(
-                        usuarioDTO.getEmail(),
-                        usuarioDTO.getSenha()
-                )
-        );
-
-        // Gera o JWT usando o e-mail do usuário autenticado.
-        return "Bearer " + jwtUtil.generateToken(authentication.getName());
+    public ResponseEntity<String>  login(@RequestBody UsuarioDTO usuarioDTO) {
+         return ResponseEntity.ok(usuarioService.autenticarUsuario(usuarioDTO));
     }
 
 
