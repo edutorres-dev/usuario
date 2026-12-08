@@ -1,13 +1,14 @@
 
 package com.javanauta.usuario.infrastructure.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
+import javax.crypto.SecretKey;
+import java.util.Base64;
 import java.util.Date;
 
 // Classe responsável por gerar, extrair informações e validar tokens JWT.
@@ -18,26 +19,31 @@ import java.util.Date;
 public class JwtUtil {
 
     // Chave secreta utilizada para assinar e validar os tokens JWT.
-    // Em produção, deve ser armazenada em uma variável de ambiente.
-    private final String secretKey = "sua-chave-secreta-super-segura-que-deve-ser-bem-longa";
+    @Value("${jwt.secret}")
+    private String secretKey;
+
+    private SecretKey getSecretKey(){
+        byte[] key = Base64.getDecoder().decode(secretKey);
+        return Keys.hmacShaKeyFor(key);
+
+    }
 
     // Gera um token JWT utilizando o nome de usuário e validade de uma hora.
     public String generateToken(String username) {
         return Jwts.builder()
 
                 // Define o usuário como assunto (subject) do token.
-                .setSubject(username)
+                .subject(username)
 
                 // Registra a data e o horário em que o token foi criado.
-                .setIssuedAt(new Date())
+                .issuedAt(new Date())
 
                 // Define a data de expiração do token para uma hora após sua emissão.
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
+                .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
 
                 // Converte a chave secreta em bytes e utiliza o algoritmo HS256
                 // para gerar a assinatura digital do token.
-                .signWith(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)),
-                        SignatureAlgorithm.HS256)
+                .signWith(getSecretKey())
 
                 // Finaliza a construção e retorna o token JWT.
                 .compact();
@@ -51,16 +57,16 @@ public class JwtUtil {
         return Jwts.parser()
 
                 // Define a chave secreta utilizada para verificar a assinatura do token.
-                .setSigningKey(Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8)))
+                .verifyWith(getSecretKey())
 
                 // Constrói o parser responsável por analisar o JWT.
                 .build()
 
                 // Analisa o token e verifica sua estrutura, assinatura e validade temporal.
-                .parseClaimsJws(token)
+                .parseSignedClaims(token)
 
                 // Retorna o corpo do token, onde estão armazenadas as claims.
-                .getBody();
+                .getPayload();
     }
 
     // Extrai o e-mail do usuário armazenado no campo subject (sub) do token.
