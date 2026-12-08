@@ -106,7 +106,8 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     }
 
     // Constrói a resposta de erro seguindo o padrão ErrorResponseDTO da aplicação.
-    private String buildError(int status, String mensagem, String path, String error) {
+    private String buildError(int status, String mensagem, String path, String error)
+        throws ServletException {
 
         // Cria o objeto de resposta preenchendo os dados do erro.
         ErrorResponseDTO errorResponseDTO = ErrorResponseDTO.builder()
@@ -127,7 +128,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         } catch (JacksonException e) {
 
             // Lança uma exceção caso ocorra uma falha na conversão para JSON.
-            throw new RuntimeException(e);
+            throw new ServletException("Falha ao converter a resposta de erro para JSON.", e);
         }
     }
 }

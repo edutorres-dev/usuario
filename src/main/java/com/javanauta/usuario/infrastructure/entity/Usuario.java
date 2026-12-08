@@ -37,10 +37,12 @@ public class Usuario implements UserDetails {
     // Um usuário pode possuir vários endereços.
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name="usuario_id",referencedColumnName = "id")
+    @SuppressWarnings("java:S1948")
     private List<Endereco> enderecos;
     @OneToMany(cascade = CascadeType.ALL)
     // Um usuário pode possuir vários telefones.
     @JoinColumn(name="usuario_id",referencedColumnName = "id")
+    @SuppressWarnings("java:S1948")
     private List<Telefone> telefones;
 
     // Define qual informação será usada como "username".

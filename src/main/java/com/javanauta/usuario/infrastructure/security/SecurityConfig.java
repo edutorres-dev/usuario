@@ -53,50 +53,56 @@ public class SecurityConfig {
     // Registra o filtro de segurança que define as regras de acesso da aplicação.
     // Configura endpoints públicos, endpoints protegidos e autenticação JWT.
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
 
-        // Cria o filtro responsável por extrair e validar o JWT das requisições.
-        JwtRequestFilter jwtRequestFilter = new JwtRequestFilter(jwtUtil, userDetailsService);
+        try {
 
-        http
-                // Desativa a proteção CSRF, considerando que a API utiliza autenticação por token.
-                .csrf(AbstractHttpConfigurer::disable)
+            // Cria o filtro responsável por extrair e validar o JWT das requisições.
+            JwtRequestFilter jwtRequestFilter = new JwtRequestFilter(jwtUtil, userDetailsService);
 
-                // Define quais endpoints podem ser acessados sem autenticação.
-                // Os demais endpoints precisam de um usuário autenticado.
-                .authorizeHttpRequests(authorize -> authorize
+            http
+                    // Desativa a proteção CSRF, considerando que a API utiliza autenticação por token.
+                    .csrf(AbstractHttpConfigurer::disable)
 
-                        // Libera o acesso à documentação da API no Swagger.
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    // Define quais endpoints podem ser acessados sem autenticação.
+                    // Os demais endpoints precisam de um usuário autenticado.
+                    .authorizeHttpRequests(authorize -> authorize
 
-                        // Permite cadastrar novos usuários sem precisar estar autenticado.
-                        .requestMatchers(HttpMethod.POST, "/usuario").permitAll()
+                            // Libera o acesso à documentação da API no Swagger.
+                            .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
-                        // Permite realizar login sem possuir um token JWT.
-                        .requestMatchers(HttpMethod.POST, "/usuario/login").permitAll()
+                            // Permite cadastrar novos usuários sem precisar estar autenticado.
+                            .requestMatchers(HttpMethod.POST, "/usuario").permitAll()
 
-                        // Permite consultar endereços sem autenticação.
-                        .requestMatchers(HttpMethod.GET, "/usuario/endereco/**").permitAll()
+                            // Permite realizar login sem possuir um token JWT.
+                            .requestMatchers(HttpMethod.POST, "/usuario/login").permitAll()
 
-                        // Exige autenticação para os demais endpoints de /usuario/.
-                        .requestMatchers("/usuario/**").authenticated()
+                            // Permite consultar endereços sem autenticação.
+                            .requestMatchers(HttpMethod.GET, "/usuario/endereco/**").permitAll()
 
-                        // Exige autenticação para todas as outras requisições da aplicação.
-                        .anyRequest().authenticated()
-                )
+                            // Exige autenticação para os demais endpoints de /usuario/.
+                            .requestMatchers("/usuario/**").authenticated()
 
-                // Configura a aplicação para não armazenar autenticação em sessões HTTP.
-                .sessionManagement(session -> session
+                            // Exige autenticação para todas as outras requisições da aplicação.
+                            .anyRequest().authenticated()
+                    )
 
-                        // Define a aplicação como stateless, utilizando o JWT em cada requisição.
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
+                    // Configura a aplicação para não armazenar autenticação em sessões HTTP.
+                    .sessionManagement(session -> session
 
-                // Executa o filtro JWT antes do filtro padrão de autenticação por usuário e senha.
-                .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
+                            // Define a aplicação como stateless, utilizando o JWT em cada requisição.
+                            .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                    )
 
-        // Constrói e retorna a configuração de segurança.
-        return http.build();
+                    // Executa o filtro JWT antes do filtro padrão de autenticação por usuário e senha.
+                    .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
+
+            // Constrói e retorna a configuração de segurança.
+            return http.build();
+
+        } catch (Exception e) {
+            throw new IllegalStateException("Falha ao configurar a cadeia de filtros de segurança", e);
+        }
     }
 
     // Registra o componente responsável por codificar e verificar as senhas.
@@ -110,9 +116,14 @@ public class SecurityConfig {
     // Registra o gerenciador responsável por coordenar o processo de autenticação.
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration authenticationConfiguration) throws Exception {
+            AuthenticationConfiguration authenticationConfiguration){
+            try {
+                // Obtém o AuthenticationManager configurado pelo Spring Security.
+                return authenticationConfiguration.getAuthenticationManager();
 
-        // Obtém o AuthenticationManager configurado pelo Spring Security.
-        return authenticationConfiguration.getAuthenticationManager();
+            } catch (Exception e) {
+                throw new IllegalStateException("Falha ao configurar o AuthenticationManager", e);
+
+            }
     }
 }
