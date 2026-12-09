@@ -173,6 +173,7 @@ public class UsuarioConverter {
     public Endereco updateEndereco(EnderecoDTO dto, Endereco entity) {
 
         return Endereco.builder()
+
                 .id(entity.getId())
 
                 // Atualiza a rua ou mantém o valor atual.
@@ -199,6 +200,9 @@ public class UsuarioConverter {
                 .estado(dto.getEstado() != null ?
                         dto.getEstado() : entity.getEstado())
 
+                // Mantém o usuário atual (não deve ser alterado via update).
+                .usuario_id(entity.getUsuario_id())
+
                 .build();
     }
 
@@ -216,6 +220,10 @@ public class UsuarioConverter {
                 // Atualiza o número ou mantém o valor atual.
                 .numero(dto.getNumero() != null ?
                         dto.getNumero() : entity.getNumero())
+
+                // Mantém o usuário atual (não deve ser alterado via update).
+                .usuario_id(entity.getUsuario_id())
+
 
                 .build();
     }
